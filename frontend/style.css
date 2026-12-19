@@ -175,7 +175,10 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04); transition: transform .1s, box-shadow .1s;
 }
 .exam-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08); }
-.exam-card h3 { font-size: 17px; margin-bottom: 2px; }
+.exam-card { position: relative; }
+.exam-card h3 { font-size: 17px; margin-bottom: 2px; padding-right: 34px; }
+.card-delete { position: absolute; top: 10px; right: 10px; font-size: 16px; opacity: .55; }
+.card-delete:hover { opacity: 1; }
 .exam-card .counts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
 
 .empty {

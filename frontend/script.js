@@ -385,6 +385,8 @@ async function renderExams(token = state.routeToken) {
         ].join("");
         return `
             <a class="exam-card" href="#/exams/${exam.id}">
+                <button type="button" class="ghost-btn danger card-delete" data-id="${exam.id}"
+                    title="Delete exam" aria-label="Delete ${esc(exam.title)}">🗑</button>
                 <h3>${esc(exam.title)}</h3>
                 <div class="muted small">${esc(exam.subject || "No subject")} · ${exam.question_count} questions · ${fmt(exam.max_total)} marks</div>
                 ${showAll ? `<div class="muted small">Teacher: ${esc(exam.owner_name)}</div>` : ""}
@@ -412,6 +414,13 @@ async function renderExams(token = state.routeToken) {
                 <p>Create an exam with its questions, answer key and marking rubric.</p>
                 <p style="margin-top:14px"><a class="primary-btn" href="#/exams/new">+ Create your first exam</a></p>
             </div>`}`;
+
+    app.querySelectorAll(".card-delete").forEach(btn => btn.addEventListener("click", e => {
+        e.preventDefault();
+        e.stopPropagation();
+        const exam = data.exams.find(x => x.id === Number(btn.dataset.id));
+        deleteExam(exam, () => renderExams());
+    }));
 
     const all = document.getElementById("all-exams");
     if (all) {
@@ -588,6 +597,7 @@ async function renderExam(examId, tab, token = state.routeToken) {
             </div>
             <div class="actions">
                 <a class="secondary-btn" href="/api/exams/${exam.id}/export.csv" download>⬇ Download marks (CSV)</a>
+                <button type="button" class="ghost-btn danger" id="delete-exam-top">🗑 Delete exam</button>
             </div>
         </div>
         <div class="tabs">
@@ -595,6 +605,9 @@ async function renderExam(examId, tab, token = state.routeToken) {
             <button class="tab ${tab === "questions" ? "active" : ""}" data-tab="questions">Questions & rubric</button>
         </div>
         <div id="tab-body"></div>`;
+
+    document.getElementById("delete-exam-top").addEventListener("click",
+        () => deleteExam(exam, () => { location.hash = "#/exams"; }));
 
     app.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => {
         location.hash = `#/exams/${exam.id}/${btn.dataset.tab}`;
@@ -640,19 +653,24 @@ function renderExamQuestions(exam) {
     const regrade = document.getElementById("regrade-all");
     if (regrade) regrade.addEventListener("click", () => regradeAll(exam));
 
-    document.getElementById("delete-exam").addEventListener("click", async () => {
-        const yes = await confirmDialog("Delete this exam?",
-            `"${exam.title}" and all ${exam.submission_total} answer sheets, scans and marks will be permanently deleted.`,
-            "Delete exam");
-        if (!yes) return;
-        try {
-            await api("DELETE", `/api/exams/${exam.id}`);
-            toast("Exam deleted.");
-            location.hash = "#/exams";
-        } catch (ex) {
-            toast(ex.message, "bad");
-        }
-    });
+    document.getElementById("delete-exam").addEventListener("click",
+        () => deleteExam(exam, () => { location.hash = "#/exams"; }));
+}
+
+async function deleteExam(exam, afterDelete) {
+    const count = exam.submission_total || 0;
+    const yes = await confirmDialog("Delete this exam?",
+        `"${exam.title}"${count ? ` and its ${count} answer sheet(s), scans and marks` : ""} will be permanently deleted. ` +
+        "Download the marks (CSV) first if you still need them.",
+        "Delete exam");
+    if (!yes) return;
+    try {
+        await api("DELETE", `/api/exams/${exam.id}`);
+        toast("Exam deleted.");
+        afterDelete();
+    } catch (ex) {
+        toast(ex.message, "bad");
+    }
 }
 
 async function regradeAll(exam) {
