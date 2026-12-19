@@ -106,3 +106,14 @@ def test_cors_only_allows_local_frontend(client):
     other = client.get("/", headers={"Origin": "https://evil.example"})
     assert allowed.headers.get("Access-Control-Allow-Origin") == "http://127.0.0.1:5500"
     assert "Access-Control-Allow-Origin" not in other.headers
+
+
+def test_oversized_upload_is_413(client, monkeypatch):
+    monkeypatch.setitem(app_module.app.config, "MAX_CONTENT_LENGTH", 1024)
+    response = client.post(
+        "/api/process-answer-sheet",
+        data={"questions": json.dumps(QUESTIONS), "image": (io.BytesIO(b"x" * 4096), "big.png")},
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 413
+    assert "larger than" in response.get_json()["error"]

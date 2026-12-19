@@ -68,3 +68,12 @@ def test_prompt_has_no_answer_key_examples():
     prompt = parser.build_prompt("raw text", QUESTIONS)
     assert "Authentication" not in prompt
     assert "<ocr_text>\nraw text\n</ocr_text>" in prompt
+
+
+def test_punctuation_only_repairs_are_dropped():
+    result = parser.normalise_answers(
+        {"answers": [{"question_number": 1, "answer": "a b", "original_text": "a b",
+                      "repairs": ["+data", ". ", ".", "keps -> keeps"], "confidence": 0.9}]},
+        QUESTIONS,
+    )["answers"][0]
+    assert result["repairs"] == ["+data", "keps -> keeps"]

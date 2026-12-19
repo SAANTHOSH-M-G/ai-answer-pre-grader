@@ -600,6 +600,10 @@ footer {
 
 .ocr-repairs p {
     margin-top: 8px;
+}
+
+.ocr-original {
+    margin-top: 4px;
     white-space: pre-wrap;
 }
 

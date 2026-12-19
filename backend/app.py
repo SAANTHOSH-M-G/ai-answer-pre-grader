@@ -5,7 +5,7 @@ import uuid
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
-from werkzeug.exceptions import RequestEntityTooLarge
+from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
 from werkzeug.utils import secure_filename
 
 import config
@@ -105,6 +105,12 @@ def handle_exception(exc):
         return error_response(str(exc), 400)
     if isinstance(exc, LLMError):
         return error_response(str(exc), 502)
+    if isinstance(exc, RequestEntityTooLarge):
+        return error_response(
+            f"Image is larger than {config.MAX_UPLOAD_MB:g} MB.", 413
+        )
+    if isinstance(exc, HTTPException):
+        return error_response(exc.description, exc.code)
     traceback.print_exc()
     return error_response(
         "Unexpected server error. Check the backend console for details.",

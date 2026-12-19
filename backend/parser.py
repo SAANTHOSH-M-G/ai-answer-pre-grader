@@ -82,7 +82,11 @@ def _clean_answer(raw):
     repairs = raw.get("repairs") or []
     if not isinstance(repairs, list):
         repairs = [str(repairs)]
-    repairs = [str(r) for r in repairs if str(r).strip()]
+    repairs = [
+        str(r).strip()
+        for r in repairs
+        if any(ch.isalnum() for ch in str(r))
+    ]
 
     confidence = to_float(raw.get("confidence"), default=None)
     if confidence is None:

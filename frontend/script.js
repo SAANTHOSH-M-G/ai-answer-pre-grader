@@ -1244,10 +1244,8 @@ function repairsHTML(item) {
             <summary>
                 OCR repairs (${repairs.length}): ${repairs.map(escapeHtml).join(", ")}
             </summary>
-            <p>
-                <strong>Original OCR text:</strong><br>
-                ${escapeHtml(item.original_text || "")}
-            </p>
+            <p><strong>Original OCR text:</strong></p>
+            <div class="ocr-original">${escapeHtml(item.original_text || "")}</div>
         </details>
     `;
 
