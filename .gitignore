@@ -16,6 +16,9 @@ __pycache__/
 data/
 backups/
 run_log.txt
+setup_log.txt
+move_log.txt
+.tmp/
 
 # Uploaded student files / generated data
 uploads/

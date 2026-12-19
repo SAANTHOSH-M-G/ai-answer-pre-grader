@@ -44,6 +44,15 @@ Without a GPU it still works, but each answer sheet takes minutes instead of sec
 
 Linux/macOS: `python3 -m venv venv && venv/bin/pip install -r requirements.txt && venv/bin/python backend/server.py`.
 
+## Keeping the C: drive free
+
+If C: is short of space, double-click **`move_storage_to_d.bat`** (with the
+project folder on D:). It moves the Ollama models to `D:\Ollama\models`,
+EasyOCR's models and pip's cache to `D:\AI-cache`, deletes unfinished model
+downloads, and sets `OLLAMA_MODELS`, `EASYOCR_MODULE_PATH` and `PIP_CACHE_DIR`
+so future downloads land on D: too. `setup.bat` already installs without a pip
+cache and keeps its temporary files in the project folder.
+
 ## Daily use
 
 See **[TEACHER_GUIDE.md](TEACHER_GUIDE.md)** for the step-by-step guide to give teachers.

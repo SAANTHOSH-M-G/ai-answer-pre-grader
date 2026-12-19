@@ -7,6 +7,10 @@ cd /d "%~dp0"
 set "ROOT=%~dp0"
 set "LOG=%ROOT%setup_log.txt"
 set "VPY=%ROOT%venv\Scripts\python.exe"
+rem Keep pip's temporary files on this drive, not on C:
+set "TMP=%ROOT%.tmp"
+set "TEMP=%ROOT%.tmp"
+if not exist "%TMP%" mkdir "%TMP%"
 echo ==== Setup %date% %time% ==== > "%LOG%"
 
 set "PY="
