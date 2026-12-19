@@ -36,6 +36,8 @@ LLM_RETRIES = int(_float("LLM_RETRIES", 2))
 # 9B model. Lower it if Ollama reports running out of memory.
 OLLAMA_NUM_CTX = int(_float("OLLAMA_NUM_CTX", 16384))
 OLLAMA_KEEP_ALIVE = os.getenv("OLLAMA_KEEP_ALIVE", "30m")
+# Longest reply allowed from the model, in tokens.
+OLLAMA_NUM_PREDICT = int(_float("OLLAMA_NUM_PREDICT", 3072))
 
 # ---- Reading handwriting ------------------------------------------------
 # "vision": the vision model reads each page (best for handwriting).
@@ -52,6 +54,9 @@ GRADING_REVIEW_THRESHOLD = _float("GRADING_REVIEW_THRESHOLD", 0.70)
 PARSER_REVIEW_THRESHOLD = _float("PARSER_REVIEW_THRESHOLD", 0.70)
 # Applies to the reading step (vision legibility or EasyOCR confidence).
 OCR_REVIEW_THRESHOLD = _float("OCR_REVIEW_THRESHOLD", 0.50)
+# Re-check every rubric point that lost marks with a narrow question.
+# Makes grading fairer to simply-worded answers; adds ~2 s per point checked.
+GRADING_SECOND_CHECK = _bool("GRADING_SECOND_CHECK", True)
 
 # ---- Server -------------------------------------------------------------
 HOST = os.getenv("HOST", "127.0.0.1")

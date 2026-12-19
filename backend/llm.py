@@ -57,7 +57,10 @@ def chat_json(prompt, system=None, images=None, model=None):
         # reload it every time, and use one context size for every call
         # (changing it forces Ollama to reload the model).
         "keep_alive": config.OLLAMA_KEEP_ALIVE,
-        "options": {"temperature": 0, "num_ctx": config.OLLAMA_NUM_CTX},
+        # num_predict caps one reply, so a runaway generation can never
+        # block the grading queue.
+        "options": {"temperature": 0, "num_ctx": config.OLLAMA_NUM_CTX,
+                    "num_predict": config.OLLAMA_NUM_PREDICT},
     }
 
     last_error = None

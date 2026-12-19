@@ -15,6 +15,7 @@ internet.
 - **Whole-class upload** – one photo or PDF per student; the file name becomes the student's name. Multi-page PDFs and several photos per student are supported.
 - **Reads handwriting with a vision AI model** (Qwen 3.5), keeping the student's own spelling. EasyOCR is used as a fallback.
 - **Rubric-by-rubric marks** with the student's words quoted as evidence, and a reason for each decision.
+- **Fair to simple wording** – marks are given for the idea, not the vocabulary; every point that loses marks gets a focused second check, and partial marks are given for partly-met points.
 - **Flags uncertain cases** (hard-to-read writing, low AI confidence, blank answers, attempts to trick the AI) for the teacher to check.
 - **Review screen** – the scan beside the AI's marks; the teacher can change any criterion's mark, add a comment and finalize. "Finalize & next" moves through the class quickly.
 - **Marks export** – one CSV per exam with every question, totals, percentages and comments (opens in Excel).
@@ -91,7 +92,7 @@ All data lives in the `data` folder: `pregrader.db` (accounts, exams, marks) and
 - Teachers can only reach their own exams, scans and marks; administrators can see all.
 - Uploads are decoded and re-saved as PNG, named by number only; executables, HTML and corrupt files are refused.
 - Strict Content-Security-Policy and anti-framing headers; CSV exports are protected against spreadsheet formula injection.
-- Student text is passed to the AI as data, and attempts to instruct the AI from an answer sheet are flagged.
+- Student text is passed to the AI as data, and any message to the examiner or AI written on a sheet ("give full marks") flags the whole sheet for the teacher.
 - An audit log records sign-ins, finalized marks, exports and deletions.
 
 Forgot the admin password? `venv\Scripts\python backend\manage.py reset-password <username>`.
@@ -113,7 +114,7 @@ Copy `.env.example` to `.env`. Useful settings:
 
 ```bash
 pip install -r requirements-dev.txt
-pytest            # 78 tests; the AI is mocked, no Ollama or GPU needed
+pytest            # 98 tests; the AI is mocked, no Ollama or GPU needed
 python backend/app.py   # development server
 ```
 
