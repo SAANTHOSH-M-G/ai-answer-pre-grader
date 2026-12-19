@@ -32,23 +32,32 @@ def _parse_json(content):
     raise json.JSONDecodeError("No JSON object found", text, 0)
 
 
-def chat_json(prompt, system=None):
+def chat_json(prompt, system=None, images=None, model=None):
     """Send a prompt to Ollama and return the parsed JSON object.
 
+    `images` is an optional list of base64-encoded images for vision models.
     Retries when the model returns something that is not valid JSON.
     """
+    model = model or config.MODEL
     messages = []
     if system:
         messages.append({"role": "system", "content": system})
-    messages.append({"role": "user", "content": prompt})
+    user_message = {"role": "user", "content": prompt}
+    if images:
+        user_message["images"] = list(images)
+    messages.append(user_message)
 
     payload = {
-        "model": config.MODEL,
+        "model": model,
         "messages": messages,
         "stream": False,
         "format": "json",
         "think": False,
-        "options": {"temperature": 0},
+        # Keep the model loaded between students so a class batch doesn't
+        # reload it every time, and use one context size for every call
+        # (changing it forces Ollama to reload the model).
+        "keep_alive": config.OLLAMA_KEEP_ALIVE,
+        "options": {"temperature": 0, "num_ctx": config.OLLAMA_NUM_CTX},
     }
 
     last_error = None
@@ -62,7 +71,7 @@ def chat_json(prompt, system=None):
         except requests.RequestException as exc:
             raise LLMError(
                 f"Could not reach Ollama at {config.OLLAMA_URL}. "
-                f"Is it running and is '{config.MODEL}' pulled? ({exc})"
+                f"Is it running and is '{model}' pulled? ({exc})"
             ) from exc
 
         try:

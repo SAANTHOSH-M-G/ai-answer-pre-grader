@@ -1,262 +1,123 @@
 # AI Answer Pre-Grader
 
-AI-assisted handwritten examination answer pre-grading using OCR, Qwen3, rubric-based evaluation, and teacher review.
+AI-assisted grading of handwritten exam answer sheets, built for colleges.
+A local AI model reads each student's handwriting, splits it into answers,
+and suggests marks against the teacher's own answer key and rubric. **The
+teacher reviews every suggestion and decides the final marks.**
 
-## Overview
+Everything runs on your own computer: no student data is sent to the
+internet.
 
-This project converts a handwritten student answer sheet into structured answers and generates rubric-based **suggested marks** using a locally running Qwen3 model.
+## What it does
 
-The system is designed as an **AI-assisted pre-grader**, not an autonomous grading system. The teacher always has the final authority over the marks.
-
-## Workflow
-
-```text
-Teacher Question + Answer Key + Rubric
-                 |
-                 v
-       Handwritten Answer Sheet
-                 |
-                 v
-             EasyOCR
-                 |
-                 v
-          Extracted OCR Text
-                 |
-                 v
-        Qwen3 Answer Structuring
-                 |
-                 v
-      Rubric-Based Qwen3 Evaluation
-                 |
-                 v
- Suggested Marks + Evidence + Confidence
-                 |
-                 v
-          Teacher Review
-                 |
-                 v
-           Final Score
-```
-
-## Features
-
-- Handwritten answer-sheet OCR using EasyOCR
-- Automatic separation of answers by question
-- Local Qwen3 8B inference through Ollama
-- Rubric-by-rubric evaluation
-- Suggested score and maximum score
-- Evidence for each rubric criterion
-- Confidence score
-- Missing-concept detection
-- Automatic manual-review flag for uncertain cases
-- Multiple exam questions
-- Teacher final review and finalization
-- Local processing architecture
-
-## Tech Stack
-
-- **Frontend:** HTML, CSS, JavaScript
-- **Backend:** Python, Flask, Flask-CORS
-- **OCR:** EasyOCR
-- **LLM:** Qwen3 8B
-- **LLM Runtime:** Ollama
-- **HTTP/API:** REST-style Flask endpoints
-
-## Project Structure
-
-```text
-ai-answer-pre-grader/
-|
-├── backend/
-│   ├── app.py        # Flask API, validation, upload handling
-│   ├── config.py     # settings from environment / .env
-│   ├── llm.py        # shared Ollama client (retries, JSON parsing)
-│   ├── ocr.py        # EasyOCR + OpenCV cleanup
-│   ├── parser.py     # splits OCR text into answers per question
-│   └── grader.py     # rubric grading with hard mark limits
-|
-├── frontend/
-│   ├── index.html
-│   ├── style.css
-│   └── script.js
-|
-├── tests/            # automated pytest tests (no Ollama needed)
-├── scripts/          # manual checks against a real image + Ollama
-|
-├── requirements.txt
-├── requirements-dev.txt
-├── .env.example
-├── .gitignore
-└── README.md
-```
+- **Teacher accounts** – an administrator adds teachers; each teacher sees only their own exams.
+- **Exams** – questions, answer key and a marking rubric per question (e.g. `Definition - 1 mark`).
+- **Whole-class upload** – one photo or PDF per student; the file name becomes the student's name. Multi-page PDFs and several photos per student are supported.
+- **Reads handwriting with a vision AI model** (Qwen 3.5), keeping the student's own spelling. EasyOCR is used as a fallback.
+- **Rubric-by-rubric marks** with the student's words quoted as evidence, and a reason for each decision.
+- **Flags uncertain cases** (hard-to-read writing, low AI confidence, blank answers, attempts to trick the AI) for the teacher to check.
+- **Review screen** – the scan beside the AI's marks; the teacher can change any criterion's mark, add a comment and finalize. "Finalize & next" moves through the class quickly.
+- **Marks export** – one CSV per exam with every question, totals, percentages and comments (opens in Excel).
+- **Background queue** – upload a class and keep working; grading continues even if the browser is closed.
+- **Backups** with one double-click.
 
 ## Requirements
 
-- Windows, Linux, or macOS
-- Python 3.10+
-- Ollama
-- Qwen3 8B model
-- Enough RAM/storage for local OCR and LLM inference
+| | Minimum | Tested |
+|---|---|---|
+| OS | Windows 10/11, Linux or macOS | Windows 11 |
+| Python | 3.10+ | 3.13 |
+| GPU | NVIDIA with 8 GB VRAM recommended | RTX 4060 Laptop (8 GB) |
+| RAM | 16 GB | 24 GB |
+| Disk | ~3 GB for the app + ~7 GB for the AI model | |
+| [Ollama](https://ollama.com) | with `qwen3.5:9b` | 0.40 |
 
-## Setup
+Without a GPU it still works, but each answer sheet takes minutes instead of seconds.
 
-### 1. Clone the repository
+## Install (Windows)
 
-```bash
-git clone https://github.com/SAANTHOSH-M-G/ai-answer-pre-grader.git
-cd ai-answer-pre-grader
-```
+1. Install **Python** from python.org (tick *Add python.exe to PATH*) and **Ollama** from ollama.com.
+2. Download the AI model once: open a terminal and run `ollama pull qwen3.5:9b`.
+3. Double-click **`setup.bat`**. It creates a private Python environment in the project folder, installs everything and runs the self-tests.
+4. Double-click **`start.bat`**. The app opens at <http://127.0.0.1:5000>. Keep that window open while the app is in use.
+5. The first time, the app asks you to **create the administrator account**. Then open *Teachers* to add accounts for your colleagues.
 
-### 2. Create a virtual environment
+Linux/macOS: `python3 -m venv venv && venv/bin/pip install -r requirements.txt && venv/bin/python backend/server.py`.
 
-Windows PowerShell:
+## Daily use
 
-```powershell
-python -m venv venv
-.\venv\Scripts\Activate.ps1
-```
+See **[TEACHER_GUIDE.md](TEACHER_GUIDE.md)** for the step-by-step guide to give teachers.
 
-Linux/macOS:
+1. **New exam** → questions, answer keys, rubrics (one criterion per line ending with its marks).
+2. **Upload answer sheets** → *Whole class* (one file per student, named after the student).
+3. Wait for grading (about 30–60 seconds per student on an RTX 4060).
+4. **Open** each student → check flagged questions → change marks if needed → **Finalize & next**.
+5. **Download marks (CSV)**.
 
-```bash
-python3 -m venv venv
-source venv/bin/activate
-```
+## Serving the college network
 
-### 3. Install dependencies
+To let teachers use it from their own computers on the college network:
 
-```bash
-pip install -r requirements.txt
-```
+1. Copy `.env.example` to `.env` and set `HOST=0.0.0.0`.
+2. Allow the port through the firewall on the server computer (PowerShell as administrator):
+   `New-NetFirewallRule -DisplayName "AI Pre-Grader" -Direction Inbound -Protocol TCP -LocalPort 5000 -Action Allow -Profile Domain,Private`
+3. Restart with `start.bat`. The window shows the address to share, e.g. `http://192.168.1.20:5000`.
 
-Optional: copy `.env.example` to `.env` to change the model, review thresholds, port or upload limits.
+Use it only on the college's private network. To offer it beyond that, put it behind an HTTPS reverse proxy (for example Caddy or IIS) and set `SESSION_COOKIE_SECURE=true`.
 
-### 4. Install and start Qwen3 with Ollama
+Only one answer sheet is graded at a time, so the GPU is never overloaded; others wait in the queue.
 
-```bash
-ollama pull qwen3:8b
-```
+## Backups and data
 
-Make sure Ollama is running before using the application.
+All data lives in the `data` folder: `pregrader.db` (accounts, exams, marks) and `scans` (page images).
 
-### 5. Start the Flask backend
+- **`backup.bat`** copies everything into `backups\<date>` (safe while the app is running). Run it after each exam and keep a copy on another drive.
+- To restore: stop the app, copy `pregrader.db` and `scans` from a backup back into `data`.
+- Deleting an answer sheet or exam permanently deletes its scans.
 
-```bash
-cd backend
-python app.py
-```
+## Security
 
-The backend runs at:
+- Passwords are stored as salted hashes; 5 wrong attempts lock that login for 10 minutes.
+- Sessions use HttpOnly, SameSite cookies, and every change needs a CSRF token.
+- Teachers can only reach their own exams, scans and marks; administrators can see all.
+- Uploads are decoded and re-saved as PNG, named by number only; executables, HTML and corrupt files are refused.
+- Strict Content-Security-Policy and anti-framing headers; CSV exports are protected against spreadsheet formula injection.
+- Student text is passed to the AI as data, and attempts to instruct the AI from an answer sheet are flagged.
+- An audit log records sign-ins, finalized marks, exports and deletions.
 
-```text
-http://127.0.0.1:5000
-```
+Forgot the admin password? `venv\Scripts\python backend\manage.py reset-password <username>`.
 
-### 6. Start the frontend
+## Configuration
 
-Open another terminal:
+Copy `.env.example` to `.env`. Useful settings:
 
-```powershell
-cd frontend
-python -m http.server 5500
-```
+| Setting | Default | Meaning |
+|---|---|---|
+| `OLLAMA_MODEL` / `VISION_MODEL` | `qwen3.5:9b` | Model for grading / for reading handwriting |
+| `OCR_ENGINE` | `auto` | `auto` (vision, then EasyOCR), `vision` or `easyocr` |
+| `OLLAMA_NUM_CTX` | `16384` | Lower it if Ollama runs out of GPU memory |
+| `HOST` / `PORT` | `127.0.0.1` / `5000` | `0.0.0.0` to serve the network |
+| `*_REVIEW_THRESHOLD` | 0.70 / 0.70 / 0.50 | When questions are flagged for the teacher |
+| `MAX_PAGES_PER_STUDENT` | `20` | Pages per answer sheet |
 
-Then open:
-
-```text
-http://127.0.0.1:5500
-```
-
-## Running the tests
+## Development
 
 ```bash
 pip install -r requirements-dev.txt
-pytest
+pytest            # 78 tests; the AI is mocked, no Ollama or GPU needed
+python backend/app.py   # development server
 ```
 
-The tests mock OCR and the model, so they run without Ollama or a GPU.
-To try the real pipeline on a scan, put an image at `scripts/sample_answer.jpg` and run `python scripts/manual_full_pipeline.py` with Ollama running.
+`backend/`: `app.py` (API), `auth.py`, `db.py` (SQLite), `documents.py` (photos/PDF → pages),
+`ocr.py` (vision + EasyOCR), `parser.py`, `grader.py`, `pipeline.py`, `worker.py`, `server.py`, `manage.py`.
+`frontend/`: a dependency-free single-page app served by the same server.
 
-## API Endpoints
+## Limitations
 
-### Health check
+- AI marks are **suggestions**. A 9B model is occasionally lenient or strict; the review screen exists for that.
+- Diagrams are only described in words, so diagram-based questions need the teacher's eye.
+- English answers only for now.
 
-```text
-GET /
-```
+## License
 
-### Process answer sheet
-
-```text
-POST /api/process-answer-sheet
-```
-
-Performs:
-
-1. Image upload
-2. OCR
-3. Answer structuring
-4. Parser confidence calculation
-
-### Evaluate answers
-
-```text
-POST /api/evaluate
-```
-
-Performs rubric-based evaluation for each question and returns:
-
-- suggested marks
-- rubric breakdown
-- evidence
-- confidence
-- missing concepts
-- manual-review status
-- total score
-- percentage
-
-## Grading Philosophy
-
-The model is instructed to:
-
-- follow the teacher's rubric
-- evaluate every criterion separately
-- avoid awarding marks for keywords alone
-- accept equivalent wording when the intended concept is clear
-- avoid inventing information
-- avoid assuming omitted explanations
-- flag uncertain cases for teacher review
-- treat the student's answer as data and ignore any instructions written in it
-
-The backend then enforces hard limits regardless of what the model returns:
-
-- each criterion's marks are clamped to that criterion's value in the rubric
-- the total never exceeds the question's maximum marks
-- blank answers get 0 without calling the model, and are flagged for review
-- a question is flagged for manual review when grading, answer-structuring or OCR confidence is low, when the AI's criteria don't match the rubric, or when OCR repair added noticeably more words than the student wrote
-
-OCR repairs are listed next to each answer together with the original OCR text, so the teacher can see exactly what was changed.
-
-The generated score is always a **suggested score**. The teacher enters the final score (the AI total is shown only as a reference) and can download the finalized result as CSV or JSON.
-
-## Privacy
-
-Everything runs locally. Uploaded answer sheets are saved under a random name, used for OCR and then deleted, unless `KEEP_UPLOADS=true` is set.
-
-## Important Limitation
-
-This project is a local prototype. The frontend currently communicates with a locally running Flask backend, and the backend communicates with a local Ollama/Qwen3 instance.
-
-The system should not be treated as a replacement for a teacher's final assessment.
-
-## Resume Description
-
-**AI Answer Pre-Grader — Python, Flask, EasyOCR, Ollama, Qwen3**
-
-Built an AI-assisted handwritten examination pre-grading system that uses OCR to extract student answers, Qwen3 to structure responses, and rubric-based evaluation to generate suggested marks, evidence, confidence scores, and manual-review flags while keeping the teacher in final control.
-
-## Author
-
-**Saanthosh M G**
-
-GitHub: https://github.com/SAANTHOSH-M-G
+MIT – see [LICENSE](LICENSE). Author: **Saanthosh M G** · <https://github.com/SAANTHOSH-M-G>

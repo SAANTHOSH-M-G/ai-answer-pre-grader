@@ -12,6 +12,11 @@ __pycache__/
 # Test caches
 .pytest_cache/
 
+# App data: database, student scans, secret key (never commit)
+data/
+backups/
+run_log.txt
+
 # Uploaded student files / generated data
 uploads/
 *.jpg
