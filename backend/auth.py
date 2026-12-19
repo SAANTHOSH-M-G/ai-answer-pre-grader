@@ -14,7 +14,8 @@ from werkzeug.security import check_password_hash, generate_password_hash
 import config
 import db
 
-USERNAME_RE = re.compile(r"^[A-Za-z0-9_.-]{3,40}$")
+# Plain names ("saanthosh") or email addresses ("name@college.edu").
+USERNAME_RE = re.compile(r"^[A-Za-z0-9_.+@-]{3,80}$")
 
 _failures = {}
 _failures_lock = threading.Lock()
@@ -47,7 +48,8 @@ def validate_username(username):
     username = (username or "").strip()
     if not USERNAME_RE.match(username):
         raise AuthError(
-            "Username must be 3-40 characters: letters, numbers, dot, dash or underscore."
+            "Username must be 3-80 characters with no spaces: letters, numbers, "
+            "or . _ - @ + (an email address works)."
         )
     return username
 

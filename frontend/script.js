@@ -293,8 +293,8 @@ function renderSetup() {
             <form id="setup-form">
                 <label for="s-name">Full name</label>
                 <input id="s-name" type="text" required maxlength="80" autocomplete="name">
-                <label for="s-user">Username <span class="hint">(letters, numbers, . _ -)</span></label>
-                <input id="s-user" type="text" required minlength="3" maxlength="40" autocomplete="username">
+                <label for="s-user">Username <span class="hint">(a short name or your email address)</span></label>
+                <input id="s-user" type="text" required minlength="3" maxlength="80" autocomplete="username">
                 <label for="s-pass">Password <span class="hint">(at least 8 characters)</span></label>
                 <input id="s-pass" type="password" required minlength="8" autocomplete="new-password">
                 <label for="s-pass2">Repeat password</label>
@@ -1255,7 +1255,7 @@ async function renderUsers(token = state.routeToken) {
             <form id="user-form">
                 <div class="form-row">
                     <div><label for="n-name">Full name</label><input id="n-name" type="text" required maxlength="80"></div>
-                    <div><label for="n-user">Username</label><input id="n-user" type="text" required minlength="3" maxlength="40" autocomplete="off"></div>
+                    <div><label for="n-user">Username <span class="hint">(short name or email)</span></label><input id="n-user" type="text" required minlength="3" maxlength="80" autocomplete="off"></div>
                 </div>
                 <div class="form-row">
                     <div><label for="n-pass">Temporary password <span class="hint">(8+ characters; they can change it)</span></label>

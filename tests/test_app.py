@@ -333,3 +333,12 @@ def test_no_file_leaks(app_env, path):
 
 def test_no_debug_console(app_env):
     assert app_env.test_client().get("/console").status_code == 404
+
+
+@pytest.mark.parametrize("username, ok", [
+    ("mysoregsaanthosh@gmail.com", True), ("saanthosh", True), ("dr.ravi_k-2", True),
+    ("has space", False), ("ab", False), ("<script>", False),
+])
+def test_usernames(app_env, username, ok):
+    r = app_env.test_client().post("/api/setup", json={"username": username, "password": "adminpass1"})
+    assert (r.status_code == 201) is ok, r.json
