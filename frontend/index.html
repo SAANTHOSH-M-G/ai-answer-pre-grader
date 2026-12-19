@@ -189,6 +189,14 @@
                 The teacher has the final authority.
             </p>
 
+            <label for="student-id">Student Name / ID</label>
+
+            <input
+                type="text"
+                id="student-id"
+                placeholder="Used in the exported file name"
+            >
+
             <label for="teacher-score">Final Score</label>
 
             <input
@@ -221,6 +229,15 @@
             <div class="final-score" id="final-score"></div>
 
             <p id="final-comment"></p>
+
+            <div class="export-actions">
+                <button id="export-csv-btn" class="final-btn" type="button">
+                    ⬇ Download CSV
+                </button>
+                <button id="export-json-btn" class="final-btn" type="button">
+                    ⬇ Download JSON
+                </button>
+            </div>
 
         </div>
 

@@ -586,3 +586,33 @@ footer {
     }
 
 }
+
+/* OCR repairs, answer flags and export buttons */
+.ocr-repairs {
+    margin-top: 10px;
+    font-size: 0.9rem;
+}
+
+.ocr-repairs summary {
+    cursor: pointer;
+    color: #92400e;
+}
+
+.ocr-repairs p {
+    margin-top: 8px;
+    white-space: pre-wrap;
+}
+
+.answer-flag {
+    margin-top: 8px;
+    font-size: 0.9rem;
+    color: #b45309;
+}
+
+.export-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 16px;
+}

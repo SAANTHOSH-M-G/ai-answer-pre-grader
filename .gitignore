@@ -7,6 +7,10 @@ __pycache__/
 # Environment / secrets
 .env
 *.env
+!.env.example
+
+# Test caches
+.pytest_cache/
 
 # Uploaded student files / generated data
 uploads/

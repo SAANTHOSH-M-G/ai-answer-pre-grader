@@ -13,6 +13,8 @@ const API_URL = "http://127.0.0.1:5000";
 let questions = [];
 let structuredAnswers = [];
 let evaluationResults = [];
+let evaluationSummary = null;
+let ocrConfidence = null;
 
 
 // ============================================================
@@ -453,6 +455,9 @@ async function processAnswerSheet() {
         structuredAnswers =
             data.structured_answers || [];
 
+        ocrConfidence =
+            data.ocr.confidence;
+
 
         // ----------------------------------------------------
         // Display OCR
@@ -564,7 +569,7 @@ function renderStructuredAnswers() {
             box.innerHTML = `
 
                 <h4>
-                    Q${answer.question_number}
+                    Q${escapeHtml(answer.question_number)}
                 </h4>
 
                 <p>
@@ -572,6 +577,10 @@ function renderStructuredAnswers() {
                         answer.answer || "No answer detected."
                     )}
                 </p>
+
+                ${repairsHTML(answer)}
+
+                ${flagsHTML(answer.flags)}
 
                 <div class="answer-confidence">
 
@@ -644,7 +653,10 @@ async function evaluateAnswers() {
                             questions,
 
                         structured_answers:
-                            structuredAnswers
+                            structuredAnswers,
+
+                        ocr_confidence:
+                            ocrConfidence
 
                     })
 
@@ -668,6 +680,9 @@ async function evaluateAnswers() {
 
         evaluationResults =
             data.results || [];
+
+        evaluationSummary =
+            data.summary;
 
 
         renderResults(
@@ -794,9 +809,9 @@ function renderResults(data) {
                                         criterion.name
                                     )}
 
-                                    — ${criterion.awarded_marks}
+                                    — ${escapeHtml(formatNumber(criterion.awarded_marks))}
                                     /
-                                    ${criterion.max_marks}
+                                    ${escapeHtml(formatNumber(criterion.max_marks))}
 
                                 </strong>
 
@@ -856,7 +871,7 @@ function renderResults(data) {
                     <div>
 
                         <h3>
-                            Q${result.question_number}
+                            Q${escapeHtml(result.question_number)}
                         </h3>
 
                         <span>
@@ -873,9 +888,9 @@ function renderResults(data) {
 
                         <div class="score">
 
-                            ${grading.suggested_score}
+                            ${escapeHtml(formatNumber(grading.suggested_score))}
                             /
-                            ${grading.maximum_score}
+                            ${escapeHtml(formatNumber(grading.maximum_score))}
 
                         </div>
 
@@ -906,6 +921,8 @@ function renderResults(data) {
                     )}
 
                 </p>
+
+                ${repairsHTML(result)}
 
 
                 <div style="margin-top:15px">
@@ -953,10 +970,26 @@ function renderResults(data) {
     // Automatically set teacher score to AI total
     // --------------------------------------------------------
 
+    // The teacher enters their own mark; the AI total is only shown as
+    // a reference so it doesn't anchor the final decision.
+    const teacherScore =
+        document.getElementById(
+            "teacher-score"
+        );
+
+    teacherScore.value = "";
+
+    teacherScore.max =
+        summary.maximum_total;
+
+    teacherScore.placeholder =
+        `AI suggestion: ${formatNumber(summary.ai_total)} / ${formatNumber(summary.maximum_total)}`;
+
     document.getElementById(
-        "teacher-score"
-    ).value =
-        summary.ai_total;
+        "final-result"
+    ).classList.add(
+        "hidden"
+    );
 
 }
 
@@ -998,11 +1031,36 @@ function finalizeResult() {
     }
 
 
+    const maximum =
+        evaluationSummary
+            ? Number(evaluationSummary.maximum_total)
+            : Infinity;
+
+    const numericScore =
+        Number(score);
+
+    if (
+        !Number.isFinite(numericScore) ||
+        numericScore < 0 ||
+        numericScore > maximum
+    ) {
+
+        alert(
+            `The final score must be between 0 and ${formatNumber(maximum)}.`
+        );
+
+        return;
+
+    }
+
+
     document.getElementById(
         "final-score"
     ).textContent =
 
-        score;
+        evaluationSummary
+            ? `${formatNumber(numericScore)} / ${formatNumber(evaluationSummary.maximum_total)}`
+            : formatNumber(numericScore);
 
 
     document.getElementById(
@@ -1123,9 +1181,16 @@ function formatNumber(value) {
         Number(value || 0);
 
 
-    return Number.isInteger(number)
-        ? number
-        : number.toFixed(1);
+    if (!Number.isFinite(number)) {
+
+        return String(number);
+
+    }
+
+    // Keep half and quarter marks readable (e.g. 2.5, 0.25).
+    return String(
+        Number(number.toFixed(2))
+    );
 
 }
 
@@ -1155,3 +1220,231 @@ function escapeHtml(value) {
         .replaceAll("'", "&#039;");
 
 }
+
+
+// ============================================================
+// OCR REPAIRS AND FLAGS
+// ============================================================
+
+function repairsHTML(item) {
+
+    const repairs =
+        Array.isArray(item.repairs)
+            ? item.repairs
+            : [];
+
+    if (repairs.length === 0) {
+
+        return "";
+
+    }
+
+    return `
+        <details class="ocr-repairs">
+            <summary>
+                OCR repairs (${repairs.length}): ${repairs.map(escapeHtml).join(", ")}
+            </summary>
+            <p>
+                <strong>Original OCR text:</strong><br>
+                ${escapeHtml(item.original_text || "")}
+            </p>
+        </details>
+    `;
+
+}
+
+
+function flagsHTML(flags) {
+
+    if (
+        !Array.isArray(flags) ||
+        flags.length === 0
+    ) {
+
+        return "";
+
+    }
+
+    return flags
+        .map(
+            flag =>
+                `<div class="answer-flag">⚠ ${escapeHtml(flag)}</div>`
+        )
+        .join("");
+
+}
+
+
+// ============================================================
+// EXPORT FINAL RESULT
+// ============================================================
+
+function buildFinalRecord() {
+
+    return {
+
+        student_id:
+            document.getElementById("student-id").value.trim(),
+
+        finalized_at:
+            new Date().toISOString(),
+
+        teacher_score:
+            Number(document.getElementById("teacher-score").value),
+
+        teacher_comment:
+            document.getElementById("teacher-comment").value,
+
+        ai_summary:
+            evaluationSummary,
+
+        questions:
+            evaluationResults.map(
+                result => ({
+                    question_number: result.question_number,
+                    question: result.question,
+                    student_answer: result.student_answer,
+                    original_ocr_text: result.original_text,
+                    ocr_repairs: result.repairs || [],
+                    ai_suggested_score: result.grading.suggested_score,
+                    maximum_score: result.grading.maximum_score,
+                    ai_confidence: result.grading.confidence,
+                    manual_review: result.grading.manual_review,
+                    ai_reason: result.grading.reason,
+                    criteria: result.grading.criteria || []
+                })
+            )
+
+    };
+
+}
+
+
+function csvCell(value) {
+
+    const text =
+        value === null || value === undefined
+            ? ""
+            : String(value);
+
+    // Prefix formula-like values so spreadsheets don't execute them.
+    const safe =
+        /^[=+\-@\t\r]/.test(text)
+            ? "'" + text
+            : text;
+
+    return `"${safe.replaceAll('"', '""')}"`;
+
+}
+
+
+function downloadFile(contents, filename, type) {
+
+    const blob =
+        new Blob([contents], { type });
+
+    const link =
+        document.createElement("a");
+
+    link.href =
+        URL.createObjectURL(blob);
+
+    link.download =
+        filename;
+
+    document.body.appendChild(link);
+
+    link.click();
+
+    link.remove();
+
+    URL.revokeObjectURL(link.href);
+
+}
+
+
+function exportBaseName(record) {
+
+    const id =
+        (record.student_id || "student")
+            .replace(/[^A-Za-z0-9_-]+/g, "_");
+
+    return `result_${id}_${record.finalized_at.slice(0, 10)}`;
+
+}
+
+
+document.getElementById(
+    "export-json-btn"
+).addEventListener(
+    "click",
+    () => {
+
+        const record =
+            buildFinalRecord();
+
+        downloadFile(
+            JSON.stringify(record, null, 2),
+            `${exportBaseName(record)}.json`,
+            "application/json"
+        );
+
+    }
+);
+
+
+document.getElementById(
+    "export-csv-btn"
+).addEventListener(
+    "click",
+    () => {
+
+        const record =
+            buildFinalRecord();
+
+        const rows = [
+
+            [
+                "student_id",
+                "question",
+                "ai_suggested",
+                "maximum",
+                "ai_confidence",
+                "manual_review",
+                "ai_reason"
+            ],
+
+            ...record.questions.map(
+                q => [
+                    record.student_id,
+                    `Q${q.question_number}`,
+                    q.ai_suggested_score,
+                    q.maximum_score,
+                    q.ai_confidence,
+                    q.manual_review,
+                    q.ai_reason
+                ]
+            ),
+
+            [],
+
+            [
+                record.student_id,
+                "TEACHER FINAL",
+                record.teacher_score,
+                record.ai_summary ? record.ai_summary.maximum_total : "",
+                "",
+                "",
+                record.teacher_comment
+            ]
+
+        ];
+
+        downloadFile(
+            rows.map(row => row.map(csvCell).join(",")).join("\r\n"),
+            `${exportBaseName(record)}.csv`,
+            "text/csv"
+        );
+
+    }
+);
