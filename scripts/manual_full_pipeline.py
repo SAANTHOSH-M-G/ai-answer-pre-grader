@@ -1,3 +1,15 @@
+"""Manual check against a real image and a running Ollama model.
+
+Run from the repository root:  python scripts/manual_full_pipeline.py
+Needs scripts/sample_answer.jpg (not committed, as it may contain student data).
+"""
+
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "backend"))
+
 from ocr import extract_text
 from parser import structure_answers
 from grader import evaluate_answer
@@ -7,7 +19,7 @@ from grader import evaluate_answer
 # 1. IMAGE
 # ============================================================
 
-image_path = "sample_answer.jpg"
+image_path = os.path.join(HERE, "sample_answer.jpg")
 
 
 # ============================================================

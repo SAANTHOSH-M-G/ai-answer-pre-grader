@@ -7,6 +7,18 @@ __pycache__/
 # Environment / secrets
 .env
 *.env
+!.env.example
+
+# Test caches
+.pytest_cache/
+
+# App data: database, student scans, secret key (never commit)
+data/
+backups/
+run_log.txt
+setup_log.txt
+move_log.txt
+.tmp/
 
 # Uploaded student files / generated data
 uploads/
