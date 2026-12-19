@@ -39,8 +39,9 @@ page is visible. PDFs from a scanner app work best.
 - **One student** – several page photos (or one PDF) for a single student, with
   name and roll number.
 
-Grading runs in the background (about 30–60 seconds per student). You can
-close the browser; it keeps going.
+Grading runs in the background, roughly 1–2 minutes per student, one student
+at a time. You can close the browser or start reviewing finished students
+while the rest are graded.
 
 ## 4. Review and finalize
 

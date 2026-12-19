@@ -50,7 +50,7 @@ See **[TEACHER_GUIDE.md](TEACHER_GUIDE.md)** for the step-by-step guide to give 
 
 1. **New exam** → questions, answer keys, rubrics (one criterion per line ending with its marks).
 2. **Upload answer sheets** → *Whole class* (one file per student, named after the student).
-3. Wait for grading (about 30–60 seconds per student on an RTX 4060).
+3. Wait for grading. On an RTX 4060 laptop GPU: about 12 s to read each page and 13 s to grade each question, so roughly 1–2 minutes per student; a class of 60 grades in the background in 1–2 hours.
 4. **Open** each student → check flagged questions → change marks if needed → **Finalize & next**.
 5. **Download marks (CSV)**.
 
